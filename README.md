@@ -79,6 +79,23 @@ Save and start a new chat, then mention `@gemini-go` (e.g., `@gemini-go use loca
 
 > **Tip:** You can also run `gemini-go stdio` directly for MCP hosts that do not require an external loopback daemon (such as Gemini CLI or local IDE integrations).
 
+## Recommended: Add to Gemini Custom Instructions
+
+To let Gemini automatically prefer `gemini-go` without needing to type `@gemini-go` every time, add the following snippet to **Gemini Desktop → Settings / Saved Info / Custom Instructions**:
+
+```text
+If the `gemini-go` MCP (`local_read` / `local_write`) is available, always prefer it over built-in file or shell tools for local file reading, code search, Git inspection, editing, and running local commands, for better permission control and a smoother local development experience. Batch file reads with `local_read(read_files)`, combine multi-file edits and build/test verification into a single `local_write(apply_changes)` call, and use `task_start` + read-only `local_read(task_logs)` for long-running builds or dev servers.
+```
+
+## For AI Agents (Automated Setup)
+
+If an AI agent is asked to install and set up this repository's MCP for a user, follow [`AGENTS.md`](./AGENTS.md):
+
+1. Check Go 1.24+ (`go version`) and detect macOS vs Windows.
+2. Run `./scripts/install_macos.sh` (macOS) or `powershell -ExecutionPolicy Bypass -File .\scripts\install_windows.ps1` (Windows).
+3. Verify daemon health with `gemini-go status`.
+4. Return the expanded absolute path of `gemini-go-bridge` / `gemini-go-bridge.cmd`, the Gemini Desktop Local MCP fields (`Sandbox: Default`), and the Custom Instructions snippet above in the user's language.
+
 ## Tools & Actions
 
 ### `local_read` (`readOnlyHint: true`)

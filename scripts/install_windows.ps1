@@ -58,9 +58,18 @@ Write-Host "==> Checking daemon health..."
 & $BinPath status
 
 Write-Host ""
-Write-Host "Installed successfully!" -ForegroundColor Green
-Write-Host "In Gemini Desktop -> More -> Customize -> Connectors -> Custom -> Local MCP:"
-Write-Host "  Name:        gemini-go"
+Write-Host "Installed successfully! / 安装成功！" -ForegroundColor Green
+Write-Host ""
+Write-Host "[English] Connect in Gemini Desktop -> More -> Customize -> Connectors -> Custom -> Local MCP:"
+Write-Host "  Server Name: gemini-go"
 Write-Host "  Description: Lightweight 2-tool local workspace MCP"
 Write-Host "  Command:     $BridgeWrapper"
 Write-Host "  Sandbox:     Default"
+Write-Host ""
+Write-Host "[中文指引] 在 Gemini Desktop 中打开 More（更多）-> Customize（自定义）-> Connectors（连接器）-> Custom -> Local MCP："
+Write-Host "  Server Name: gemini-go"
+Write-Host "  Description: Lightweight 2-tool local workspace MCP"
+Write-Host "  Command:     $BridgeWrapper"
+Write-Host "  Sandbox:     Default（保持默认即可）"
+Write-Host ""
+Write-Host "Tip / 建议：在 Gemini 自定义指令（Custom Instructions）中添加「当 gemini-go 可用时优先使用它操作本地文件与命令」，详见 README.md / README.zh-CN.md。"

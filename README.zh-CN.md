@@ -79,6 +79,23 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install_windows.ps1
 
 > **提示**：对于不需要外置守护进程的客户端（如 Gemini CLI 或 IDE 插件），可直接运行 `gemini-go stdio`。
 
+## 推荐：在 Gemini 自定义指令中设为优先工具
+
+如果你不想每次都手动 `@gemini-go`，强烈建议在 **Gemini Desktop → 设置 / 自定义指令（Custom Instructions / Saved Info）** 中添加下面这段规则：
+
+```text
+当 `gemini-go` MCP（`local_read` / `local_write`）可用时，所有本地项目文件读写、代码搜索、Git 检查和命令执行请优先使用 `gemini-go`，以获得更好的权限管理与本地开发体验。读取多个文件时优先用 `local_read(read_files)` 批量读取；多文件改动与编译测试尽量合并到单次 `local_write(apply_changes)` 中；长耗时构建或开发服务器使用 `task_start` 并通过只读 `local_read(task_logs)` 查看输出，尽量减少审批弹窗。
+```
+
+## 给 AI Agent 的自动安装指引
+
+如果你把本仓库丢给 AI Agent，让它帮你自动安装和配置 MCP，Agent 可直接遵循仓库根目录的 [`AGENTS.md`](./AGENTS.md)：
+
+1. 检查本地环境（macOS / Windows 及 Go 1.24+）。
+2. 执行对应的一键部署脚本：`./scripts/install_macos.sh`（macOS）或 `powershell -ExecutionPolicy Bypass -File .\scripts\install_windows.ps1`（Windows）。
+3. 运行 `gemini-go status` 验证守护进程状态，并按需把项目目录和工具链写入 `config.json`。
+4. 向用户返回展开后的 `gemini-go-bridge` / `gemini-go-bridge.cmd` 绝对路径、Gemini Desktop Local MCP 填入项（`Sandbox: Default`）以及上方的「自定义指令」模板。
+
 ## 工具与动作清单
 
 ### `local_read`（`readOnlyHint: true`）

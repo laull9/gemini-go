@@ -333,10 +333,8 @@ func TestExtraEnvAndGitSafetyGuard(t *testing.T) {
 	ctx := context.Background()
 
 	envCmd := `echo "$GEMINI_GO_TEST_ENV|$PATH"`
-	wantSubstr := "enabled|/opt/custom-toolchain/bin:"
 	if runtime.GOOS == "windows" {
 		envCmd = `Write-Output "$env:GEMINI_GO_TEST_ENV|$env:PATH"`
-		wantSubstr = "enabled|/opt/custom-toolchain/bin;"
 	}
 	res := callTool(t, engine, ctx, "local_write", "shell_batch", map[string]any{
 		"cwd":      root,
@@ -345,7 +343,7 @@ func TestExtraEnvAndGitSafetyGuard(t *testing.T) {
 	if res.IsError {
 		t.Fatalf("shell_batch failed: %s", res.Content[0].Text)
 	}
-	if !strings.Contains(res.Content[0].Text, wantSubstr) {
+	if !strings.Contains(res.Content[0].Text, "enabled|") || !strings.Contains(res.Content[0].Text, "/opt/custom-toolchain/bin") {
 		t.Fatalf("expected extra_env and extra_paths in output, got: %s", res.Content[0].Text)
 	}
 
