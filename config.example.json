@@ -1,0 +1,28 @@
+{
+  "listen_addr": "127.0.0.1:18766",
+  "allowed_roots": [
+    "~/Projects"
+  ],
+  "deny_actions": [],
+  "deny_command_patterns": [
+    "(?i)\\brm\\s+-[a-z]*r[a-z]*f[a-z]*\\s+(/|~|\\$HOME)\\b",
+    "(?i)\\brm\\s+-[a-z]*f[a-z]*r[a-z]*\\s+(/|~|\\$HOME)\\b",
+    "(?i)\\brm\\s+-[a-z]*r[a-z]*f[a-z]*\\s+.*\\.git\\b",
+    "(?i)\\bgit\\s+push\\s+.*(--force|-f)\\b",
+    "(?i)\\bgit\\s+reset\\s+--hard\\b",
+    "(?i)\\bsudo\\b",
+    "(?i)\\bmkfs\\b",
+    "(?i)\\bdd\\s+if=",
+    "(?i)\\bshutdown\\b",
+    "(?i)\\breboot\\b",
+    "(?i)\\bformat\\s+[a-z]:",
+    "(?i)\\brd\\s+/s\\s+/q\\s+[a-z]:\\\\$"
+  ],
+  "extra_paths": [
+    "~/.cargo/bin"
+  ],
+  "extra_env": {},
+  "readonly_mode": false,
+  "audit_log": true,
+  "default_timeout_sec": 60
+}

@@ -1,0 +1,18 @@
+# Compiled binaries
+/gemini-go
+/gemini-go.exe
+/dist/
+*.exe
+*.test
+*.out
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs & temporary files
+*.log
+*.tmp
+*.gemini-go-*.tmp
