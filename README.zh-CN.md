@@ -1,6 +1,7 @@
 # gemini-go
 
 [![CI](https://github.com/laull9/gemini-go/actions/workflows/ci.yml/badge.svg)](https://github.com/laull9/gemini-go/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/laull9/gemini-go)](https://github.com/laull9/gemini-go/releases/latest)
 
 [English](./README.md) | **简体中文**
 
@@ -33,36 +34,35 @@ flowchart LR
     Guard --> Workspace["allowed_roots 白名单工作区"]
 ```
 
-## 一键部署
+## 一键部署（直接拉取 GitHub Releases 预编译包）
 
-### macOS
+**无需安装 Go，也无需 `git clone`。** 一键脚本会自动识别 CPU 架构、从 [GitHub Releases](https://github.com/laull9/gemini-go/releases/latest) 拉取预编译单二进制、校验 SHA-256 并注册开机自启守护进程。
 
-需要 Go 1.24+。
+### macOS（Apple Silicon / Intel）
 
 ```bash
-chmod +x ./scripts/install_macos.sh
-./scripts/install_macos.sh
+curl -fsSL https://raw.githubusercontent.com/laull9/gemini-go/main/scripts/install_macos.sh | bash
 ```
 
 脚本会自动完成：
-1. 编译静态二进制并安装到 `~/.local/bin/gemini-go`；
+1. 自动下载 `gemini-go-darwin-arm64` 或 `gemini-go-darwin-amd64` 到 `~/.local/bin/gemini-go` 并校验 SHA-256；
 2. 初始化 `~/.config/gemini-go/config.json` 与 `~/.local/share/gemini-go/token`；
 3. 生成无参桥接入口 `~/.local/bin/gemini-go-bridge`；
 4. 注册并启动 `~/Library/LaunchAgents/com.local.gemini-go.plist`。
 
-### Windows（PowerShell）
-
-需要 Go 1.24+。
+### Windows（PowerShell，x64 / ARM64）
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\install_windows.ps1
+irm https://raw.githubusercontent.com/laull9/gemini-go/main/scripts/install_windows.ps1 | iex
 ```
 
 脚本会自动完成：
-1. 编译 `gemini-go.exe` 到 `%LOCALAPPDATA%\gemini-go\bin\gemini-go.exe`；
+1. 自动下载 `gemini-go-windows-amd64.exe` 或 `gemini-go-windows-arm64.exe` 到 `%LOCALAPPDATA%\gemini-go\bin\gemini-go.exe` 并校验 SHA-256；
 2. 初始化 `%APPDATA%\gemini-go\config.json` 与 `%LOCALAPPDATA%\gemini-go\token`；
 3. 生成无参桥接入口 `%LOCALAPPDATA%\gemini-go\bin\gemini-go-bridge.cmd`；
 4. 注册并启动登录自启的后台计划任务 `GeminiGoDaemon`。
+
+> **指定版本或源码编译**：可通过 `GEMINI_GO_VERSION=v0.2.0` 指定安装版本；如果你在本地克隆了仓库并修改了源码，可执行 `./scripts/install_macos.sh --from-source`（macOS）或 `$env:GEMINI_GO_FROM_SOURCE="1"; .\scripts\install_windows.ps1`（Windows）从源码构建安装。
 
 ## 在 Gemini Desktop 中接入
 
@@ -91,8 +91,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install_windows.ps1
 
 如果你把本仓库丢给 AI Agent，让它帮你自动安装和配置 MCP，Agent 可直接遵循仓库根目录的 [`AGENTS.md`](./AGENTS.md)：
 
-1. 检查本地环境（macOS / Windows 及 Go 1.24+）。
-2. 执行对应的一键部署脚本：`./scripts/install_macos.sh`（macOS）或 `powershell -ExecutionPolicy Bypass -File .\scripts\install_windows.ps1`（Windows）。
+1. 识别用户操作系统（macOS / Windows，普通安装**无需**安装 Go）。
+2. 执行对应的一键 Release 安装命令：macOS 运行 `curl -fsSL https://raw.githubusercontent.com/laull9/gemini-go/main/scripts/install_macos.sh | bash`，Windows 运行 `irm https://raw.githubusercontent.com/laull9/gemini-go/main/scripts/install_windows.ps1 | iex`。
 3. 运行 `gemini-go status` 验证守护进程状态，并按需把项目目录和工具链写入 `config.json`。
 4. 向用户返回展开后的 `gemini-go-bridge` / `gemini-go-bridge.cmd` 绝对路径、Gemini Desktop Local MCP 填入项（`Sandbox: Default`）以及上方的「自定义指令」模板。
 

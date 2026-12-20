@@ -12,19 +12,18 @@ This file instructs AI agents (Gemini Desktop, Gemini CLI, Claude Code, Cursor, 
 
 Follow these steps in order:
 
-1. **Check environment**:
-   - Detect OS (`macOS` vs `Windows`).
-   - Verify Go 1.24+ is installed (`go version`). If missing, guide the user to install Go first (`brew install go` on macOS, `winget install GoLang.Go` on Windows).
-2. **Run the one-click deployment script** from the repository root:
+1. **Detect OS**:
+   - Detect `macOS` vs `Windows`. End users do **not** need Go installed because the installer downloads pre-built binaries directly from GitHub Releases.
+2. **Run the one-click release installer**:
    - **macOS**:
      ```bash
-     chmod +x ./scripts/install_macos.sh
-     ./scripts/install_macos.sh
+     curl -fsSL https://raw.githubusercontent.com/laull9/gemini-go/main/scripts/install_macos.sh | bash
      ```
    - **Windows (PowerShell)**:
      ```powershell
-     powershell -ExecutionPolicy Bypass -File .\scripts\install_windows.ps1
+     irm https://raw.githubusercontent.com/laull9/gemini-go/main/scripts/install_windows.ps1 | iex
      ```
+   - *(Only if modifying `gemini-go` source locally: use `./scripts/install_macos.sh --from-source` or `$env:GEMINI_GO_FROM_SOURCE="1"; .\scripts\install_windows.ps1`, which requires Go 1.24+.)*
 3. **Verify the daemon is healthy**:
    - **macOS**: `~/.local/bin/gemini-go status`
    - **Windows**: `& "$env:LOCALAPPDATA\gemini-go\bin\gemini-go.exe" status`
@@ -57,19 +56,18 @@ Follow these steps in order:
 
 请按以下顺序执行：
 
-1. **检查环境**：
-   - 判断操作系统（macOS 或 Windows）。
-   - 检查 Go 1.24+ 是否已安装（`go version`）；若未安装，先引导用户安装（macOS：`brew install go`；Windows：`winget install GoLang.Go`）。
-2. **在仓库根目录执行一键部署脚本**：
+1. **识别操作系统**：
+   - 判断 macOS 还是 Windows。普通用户**无需安装 Go**，安装脚本会直接从 GitHub Releases 拉取预编译二进制并校验 SHA-256。
+2. **执行一键 Release 安装命令**：
    - **macOS**：
      ```bash
-     chmod +x ./scripts/install_macos.sh
-     ./scripts/install_macos.sh
+     curl -fsSL https://raw.githubusercontent.com/laull9/gemini-go/main/scripts/install_macos.sh | bash
      ```
    - **Windows（PowerShell）**：
      ```powershell
-     powershell -ExecutionPolicy Bypass -File .\scripts\install_windows.ps1
+     irm https://raw.githubusercontent.com/laull9/gemini-go/main/scripts/install_windows.ps1 | iex
      ```
+   - *（仅当需要从本地修改后的源码编译时，才加 `--from-source` 或 `$env:GEMINI_GO_FROM_SOURCE="1"`，此时需要 Go 1.24+。）*
 3. **验证守护进程健康状态**：
    - **macOS**：`~/.local/bin/gemini-go status`
    - **Windows**：`& "$env:LOCALAPPDATA\gemini-go\bin\gemini-go.exe" status`

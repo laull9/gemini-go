@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Run tests
+        run: |
+          go vet ./...
+          go test -race ./...
+
+      - name: Cross-compile release binaries
+        run: |
+          mkdir -p dist
+          targets=(
+            "darwin arm64 "
+            "darwin amd64 "
+            "windows amd64 .exe"
+            "windows arm64 .exe"
+            "linux amd64 "
+            "linux arm64 "
+          )
+          for t in "${targets[@]}"; do
+            read -r goos goarch ext <<< "$t"
+            out="dist/gemini-go-${goos}-${goarch}${ext}"
+            echo "Building ${out}..."
+            CGO_ENABLED=0 GOOS="${goos}" GOARCH="${goarch}" \
+              go build -trimpath -ldflags="-s -w" -o "${out}" ./src
+          done
+          (cd dist && sha256sum gemini-go-* > checksums.txt)
+          ls -lh dist/
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/* --clobber
+          else
+            gh release create "${TAG}" dist/* \
+              --title "${TAG}" \
+              --generate-notes
+          fi

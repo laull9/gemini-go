@@ -1,6 +1,7 @@
 # gemini-go
 
 [![CI](https://github.com/laull9/gemini-go/actions/workflows/ci.yml/badge.svg)](https://github.com/laull9/gemini-go/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/laull9/gemini-go)](https://github.com/laull9/gemini-go/releases/latest)
 
 **English** | [简体中文](./README.zh-CN.md)
 
@@ -33,36 +34,35 @@ flowchart LR
     Guard --> Workspace["Allowed Local Projects"]
 ```
 
-## Quick Start (One-Click Install)
+## Quick Start (One-Click Install from GitHub Releases)
 
-### macOS
+**No Go toolchain or `git clone` required.** The install scripts automatically detect your CPU architecture, download the pre-built binary from [GitHub Releases](https://github.com/laull9/gemini-go/releases/latest), verify its SHA-256 checksum, and register the background daemon.
 
-Requires Go 1.24+.
+### macOS (Apple Silicon & Intel)
 
 ```bash
-chmod +x ./scripts/install_macos.sh
-./scripts/install_macos.sh
+curl -fsSL https://raw.githubusercontent.com/laull9/gemini-go/main/scripts/install_macos.sh | bash
 ```
 
 This script automatically:
-1. Builds a static binary to `~/.local/bin/gemini-go`
+1. Downloads `gemini-go-darwin-arm64` or `gemini-go-darwin-amd64` to `~/.local/bin/gemini-go` and verifies SHA-256
 2. Initializes `~/.config/gemini-go/config.json` and `~/.local/share/gemini-go/token`
 3. Creates a zero-argument bridge wrapper at `~/.local/bin/gemini-go-bridge`
 4. Registers and starts the `~/Library/LaunchAgents/com.local.gemini-go.plist` LaunchAgent
 
-### Windows (PowerShell)
-
-Requires Go 1.24+.
+### Windows (PowerShell, x64 & ARM64)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\install_windows.ps1
+irm https://raw.githubusercontent.com/laull9/gemini-go/main/scripts/install_windows.ps1 | iex
 ```
 
 This script automatically:
-1. Builds `gemini-go.exe` to `%LOCALAPPDATA%\gemini-go\bin\gemini-go.exe`
+1. Downloads `gemini-go-windows-amd64.exe` or `gemini-go-windows-arm64.exe` to `%LOCALAPPDATA%\gemini-go\bin\gemini-go.exe` and verifies SHA-256
 2. Initializes `%APPDATA%\gemini-go\config.json` and `%LOCALAPPDATA%\gemini-go\token`
 3. Creates a zero-argument bridge wrapper at `%LOCALAPPDATA%\gemini-go\bin\gemini-go-bridge.cmd`
 4. Registers and starts a background Scheduled Task (`GeminiGoDaemon`) at logon
+
+> **Pin a version or build from source:** Set `GEMINI_GO_VERSION=v0.2.0` to install a specific release tag. Developers working on a local clone can run `./scripts/install_macos.sh --from-source` (macOS) or `$env:GEMINI_GO_FROM_SOURCE="1"; .\scripts\install_windows.ps1` (Windows).
 
 ## Connect in Gemini Desktop
 
@@ -91,8 +91,8 @@ If the `gemini-go` MCP (`local_read` / `local_write`) is available, always prefe
 
 If an AI agent is asked to install and set up this repository's MCP for a user, follow [`AGENTS.md`](./AGENTS.md):
 
-1. Check Go 1.24+ (`go version`) and detect macOS vs Windows.
-2. Run `./scripts/install_macos.sh` (macOS) or `powershell -ExecutionPolicy Bypass -File .\scripts\install_windows.ps1` (Windows).
+1. Detect macOS vs Windows (no Go installation needed for end users).
+2. Run the one-click release installer (`curl -fsSL https://raw.githubusercontent.com/laull9/gemini-go/main/scripts/install_macos.sh | bash` on macOS, or `irm https://raw.githubusercontent.com/laull9/gemini-go/main/scripts/install_windows.ps1 | iex` on Windows).
 3. Verify daemon health with `gemini-go status`.
 4. Return the expanded absolute path of `gemini-go-bridge` / `gemini-go-bridge.cmd`, the Gemini Desktop Local MCP fields (`Sandbox: Default`), and the Custom Instructions snippet above in the user's language.
 

@@ -1,6 +1,9 @@
 $ErrorActionPreference = "Stop"
 
-$RepoDir = Split-Path -Parent $PSScriptRoot
+$Repo = if ($env:GEMINI_GO_REPO) { $env:GEMINI_GO_REPO } else { "laull9/gemini-go" }
+$Version = if ($env:GEMINI_GO_VERSION) { $env:GEMINI_GO_VERSION } else { "latest" }
+$FromSource = ($env:GEMINI_GO_FROM_SOURCE -eq "1")
+
 $BinDir = Join-Path $env:LOCALAPPDATA "gemini-go\bin"
 $BinPath = Join-Path $BinDir "gemini-go.exe"
 $BridgeWrapper = Join-Path $BinDir "gemini-go-bridge.cmd"
@@ -8,12 +11,63 @@ $TaskName = "GeminiGoDaemon"
 
 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
 
-Write-Host "==> Building gemini-go.exe (static Go binary)..."
-Push-Location $RepoDir
-try {
-    go build -ldflags="-s -w" -o $BinPath ./src
-} finally {
-    Pop-Location
+# Stop any running daemon before replacing binary.
+try { Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue } catch {}
+Get-Process -Name "gemini-go" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+
+if ($FromSource) {
+    $RepoDir = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { (Get-Location).Path }
+    Write-Host "==> Building gemini-go.exe from source ($RepoDir)..."
+    Push-Location $RepoDir
+    try {
+        go build -trimpath -ldflags="-s -w" -o $BinPath ./src
+    } finally {
+        Pop-Location
+    }
+} else {
+    $Arch = "amd64"
+    try {
+        $osArch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+        if ($osArch -eq "Arm64") { $Arch = "arm64" }
+    } catch {
+        if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { $Arch = "arm64" }
+    }
+
+    $Asset = "gemini-go-windows-$Arch.exe"
+    $BaseUrl = if ($Version -eq "latest") {
+        "https://github.com/$Repo/releases/latest/download"
+    } else {
+        "https://github.com/$Repo/releases/download/$Version"
+    }
+
+    $TmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("gemini-go-install-" + [System.Guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Force -Path $TmpDir | Out-Null
+    try {
+        $TmpBin = Join-Path $TmpDir $Asset
+        Write-Host "==> Downloading $Asset ($Version) from GitHub Releases..."
+        Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/$Asset" -OutFile $TmpBin
+
+        $TmpSums = Join-Path $TmpDir "checksums.txt"
+        try {
+            Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/checksums.txt" -OutFile $TmpSums
+            $MatchLine = Get-Content $TmpSums | Where-Object { $_ -match "\s+$([regex]::Escape($Asset))$" } | Select-Object -First 1
+            if ($MatchLine) {
+                $Expected = ($MatchLine -split "\s+")[0].ToLowerInvariant()
+                $Actual = (Get-FileHash -Algorithm SHA256 -Path $TmpBin).Hash.ToLowerInvariant()
+                if ($Expected -ne $Actual) {
+                    throw "Checksum mismatch for $Asset: expected $Expected, got $Actual"
+                }
+                Write-Host "==> SHA-256 checksum verified."
+            }
+        } catch {
+            if ($_.Exception.Message -like "Checksum mismatch*") { throw }
+        }
+
+        Move-Item -Force -Path $TmpBin -Destination $BinPath
+        Unblock-File -Path $BinPath -ErrorAction SilentlyContinue
+    } finally {
+        Remove-Item -Recurse -Force -Path $TmpDir -ErrorAction SilentlyContinue
+    }
 }
 
 Write-Host "==> Initializing config and auth token..."
@@ -28,12 +82,8 @@ Set-Content -Path $BridgeWrapper -Value $WrapperContent -Encoding ASCII
 
 Write-Host "==> Registering background Scheduled Task ($TaskName)..."
 try {
-    Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
 } catch {}
-
-# Stop any stray daemon process before restarting.
-Get-Process -Name "gemini-go" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
 $Action = New-ScheduledTaskAction -Execute $BinPath -Argument "daemon"
 $Trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME

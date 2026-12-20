@@ -3,7 +3,16 @@ set -euo pipefail
 
 export PATH="/opt/homebrew/bin:/usr/local/go/bin:/usr/local/bin:$PATH"
 
-REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+REPO="${GEMINI_GO_REPO:-laull9/gemini-go}"
+VERSION="${GEMINI_GO_VERSION:-latest}"
+FROM_SOURCE="${GEMINI_GO_FROM_SOURCE:-0}"
+
+for arg in "$@"; do
+  case "$arg" in
+    --from-source) FROM_SOURCE="1" ;;
+  esac
+done
+
 BIN_DIR="$HOME/.local/bin"
 BIN_PATH="$BIN_DIR/gemini-go"
 BRIDGE_WRAPPER="$BIN_DIR/gemini-go-bridge"
@@ -13,9 +22,51 @@ LOG_DIR="$HOME/.local/share/gemini-go"
 
 mkdir -p "$BIN_DIR" "$PLIST_DIR" "$LOG_DIR"
 
-echo "==> Building gemini-go (static Go binary)..."
-cd "$REPO_DIR"
-go build -ldflags="-s -w" -o "$BIN_PATH" ./src
+if [ "$FROM_SOURCE" = "1" ]; then
+  REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+  echo "==> Building gemini-go from source ($REPO_DIR)..."
+  cd "$REPO_DIR"
+  go build -trimpath -ldflags="-s -w" -o "$BIN_PATH" ./src
+else
+  RAW_ARCH="$(uname -m)"
+  case "$RAW_ARCH" in
+    arm64|aarch64) ARCH="arm64" ;;
+    x86_64|amd64)  ARCH="amd64" ;;
+    *)
+      echo "Unsupported macOS architecture: $RAW_ARCH" >&2
+      exit 1
+      ;;
+  esac
+
+  ASSET="gemini-go-darwin-${ARCH}"
+  if [ "$VERSION" = "latest" ]; then
+    BASE_URL="https://github.com/${REPO}/releases/latest/download"
+  else
+    BASE_URL="https://github.com/${REPO}/releases/download/${VERSION}"
+  fi
+
+  TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TMP_DIR"' EXIT
+
+  echo "==> Downloading ${ASSET} (${VERSION}) from GitHub Releases..."
+  curl -fsSL "${BASE_URL}/${ASSET}" -o "${TMP_DIR}/${ASSET}"
+
+  if curl -fsSL "${BASE_URL}/checksums.txt" -o "${TMP_DIR}/checksums.txt" 2>/dev/null; then
+    EXPECTED="$(grep "  ${ASSET}$" "${TMP_DIR}/checksums.txt" | awk '{print $1}' || true)"
+    if [ -n "$EXPECTED" ]; then
+      ACTUAL="$(shasum -a 256 "${TMP_DIR}/${ASSET}" | awk '{print $1}')"
+      if [ "$EXPECTED" != "$ACTUAL" ]; then
+        echo "Checksum mismatch for ${ASSET}: expected ${EXPECTED}, got ${ACTUAL}" >&2
+        exit 1
+      fi
+      echo "==> SHA-256 checksum verified."
+    fi
+  fi
+
+  mv "${TMP_DIR}/${ASSET}" "$BIN_PATH"
+  xattr -d com.apple.quarantine "$BIN_PATH" 2>/dev/null || true
+fi
+
 chmod 755 "$BIN_PATH"
 
 echo "==> Initializing config and token..."
