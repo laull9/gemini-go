@@ -55,7 +55,7 @@ if ($FromSource) {
                 $Expected = ($MatchLine -split "\s+")[0].ToLowerInvariant()
                 $Actual = (Get-FileHash -Algorithm SHA256 -Path $TmpBin).Hash.ToLowerInvariant()
                 if ($Expected -ne $Actual) {
-                    throw "Checksum mismatch for $Asset: expected $Expected, got $Actual"
+                    throw "Checksum mismatch for ${Asset}: expected $Expected, got $Actual"
                 }
                 Write-Host "==> SHA-256 checksum verified."
             }
