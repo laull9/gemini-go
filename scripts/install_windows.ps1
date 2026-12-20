@@ -80,12 +80,27 @@ $WrapperContent = @"
 "@
 Set-Content -Path $BridgeWrapper -Value $WrapperContent -Encoding ASCII
 
-Write-Host "==> Registering background Scheduled Task ($TaskName)..."
+Write-Host "==> Registering silent background Scheduled Task ($TaskName)..."
 try {
     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
 } catch {}
 
-$Action = New-ScheduledTaskAction -Execute $BinPath -Argument "daemon"
+# Launch via GUI-subsystem wscript.exe (SW_HIDE = 0) so no console window flashes or stays open.
+$DaemonVbs = Join-Path $BinDir "gemini-go-daemon.vbs"
+$VbsContent = @'
+Set fso = CreateObject("Scripting.FileSystemObject")
+dir = fso.GetParentFolderName(WScript.ScriptFullName)
+cmd = """" & dir & "\gemini-go.exe"" daemon"
+CreateObject("WScript.Shell").Run cmd, 0, True
+'@
+Set-Content -Path $DaemonVbs -Value $VbsContent -Encoding ASCII
+
+$WScript = Join-Path $env:SystemRoot "System32\wscript.exe"
+if (Test-Path $WScript) {
+    $Action = New-ScheduledTaskAction -Execute $WScript -Argument "//B //Nologo `"$DaemonVbs`""
+} else {
+    $Action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -Command `"& '$BinPath' daemon`""
+}
 $Trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $Settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
@@ -102,7 +117,7 @@ Register-ScheduledTask `
     -Description "gemini-go local MCP loopback daemon" | Out-Null
 
 Start-ScheduledTask -TaskName $TaskName
-Start-Sleep -Seconds 1
+Start-Sleep -Seconds 2
 
 Write-Host "==> Checking daemon health..."
 & $BinPath status
